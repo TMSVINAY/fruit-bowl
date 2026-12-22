@@ -4,6 +4,9 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+  // Keep the long-running RabbitMQ worker on the persistent Docker service.
+  // Vercel/serverless hosts should set RUN_NOTIFICATION_WORKER=false.
+  if (process.env.VERCEL === '1' || process.env.RUN_NOTIFICATION_WORKER === 'false') return;
   try {
     const { ensureWorkers } = await import('@/lib/queue/workers');
     ensureWorkers();
