@@ -1,0 +1,579 @@
+// FRUIT BOWL — PostgreSQL schema
+// Run `npx prisma migrate dev` after changing this file.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CUSTOMER
+  DELIVERY_BOY
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum MenuStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum DurationType {
+  WEEKLY
+  MONTHLY
+}
+
+enum BowlSize {
+  SMALL
+  MEDIUM
+  LARGE
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAUSED
+  CANCELLED
+  EXPIRED
+}
+
+enum DeliveryStatus {
+  PLANNED
+  ORDER_GENERATED
+  SKIPPED
+  PAUSED
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+enum OrderStatus {
+  PENDING
+  ASSIGNED
+  ACCEPTED
+  PICKED_UP
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+enum DeliverySlot {
+  MORNING
+  EVENING
+}
+
+enum StockUnit {
+  G
+  KG
+  ML
+  L
+  PCS
+}
+
+enum ProductCategory {
+  FRUITS
+  SPROUTS
+  DATES
+  DRY_FRUITS
+}
+
+enum StockTransactionType {
+  PURCHASE
+  USAGE
+  WASTAGE
+  ADJUSTMENT
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum PaymentPurpose {
+  SUBSCRIPTION
+  RENEWAL
+}
+
+enum PaymentMethod {
+  RAZORPAY
+  UPI
+  CARD
+  NETBANKING
+  WALLET
+  OFFLINE
+  DEMO
+}
+
+enum NotificationType {
+  REGISTRATION
+  SUBSCRIPTION_ACTIVATED
+  PAYMENT_CONFIRMED
+  PAYMENT_FAILED
+  UPCOMING_DELIVERY
+  ORDER_ASSIGNED
+  DELIVERY_STATUS
+  SUBSCRIPTION_EXPIRY
+  SUBSCRIPTION_RENEWED
+  SUBSCRIPTION_PAUSED
+  SUBSCRIPTION_RESUMED
+  DELIVERY_SKIPPED
+  SUBSCRIPTION_CANCELLED
+}
+
+enum NotificationChannel {
+  IN_APP
+  SMS
+  WHATSAPP
+  EMAIL
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum OtpPurpose {
+  LOGIN
+}
+
+model User {
+  id              String       @id @default(cuid())
+  name            String
+  email           String?      @unique
+  mobile          String       @unique
+  passwordHash    String
+  role            Role         @default(CUSTOMER)
+  status          UserStatus   @default(ACTIVE)
+  lastLoginAt     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  customerProfile CustomerProfile?
+  deliveryProfile DeliveryBoy?
+  addresses       Address[]
+  subscriptions   Subscription[]
+  orders          Order[]            @relation("CustomerOrders")
+  assignmentsMade DeliveryAssignment[] @relation("AssignmentsMade")
+  payments        Payment[]
+  notifications   Notification[]
+  sessions        Session[]
+  otpCodes        OtpCode[]
+  menusCreated    WeeklyMenu[]       @relation("MenusCreated")
+  stockTransactions StockTransaction[]
+  auditLogs       AuditLog[]
+
+  @@index([role, status])
+}
+
+model CustomerProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alternatePhone String?
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model DeliveryBoy {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone         String
+  vehicleType   String?
+  vehicleNumber String?
+  areas         String[] @default([])
+  isActive      Boolean  @default(true)
+  joinedAt      DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  assignments   DeliveryAssignment[]
+
+  @@index([isActive])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model OtpCode {
+  id         String     @id @default(cuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose    OtpPurpose @default(LOGIN)
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int        @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([userId, purpose, expiresAt])
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String   @default("Home")
+  fullName  String
+  mobile    String
+  houseFlat String
+  building  String?
+  street    String
+  area      String
+  city      String
+  state     String?
+  pincode   String
+  landmark  String?
+  latitude  Float
+  longitude Float
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subscriptions Subscription[]
+  orders        Order[]
+
+  @@index([userId, isDefault])
+}
+
+model WeeklyMenu {
+  id          String     @id @default(cuid())
+  title       String
+  weekStart   DateTime   @db.Date
+  weekEnd     DateTime   @db.Date
+  validFrom   DateTime   @db.Date
+  validTo     DateTime   @db.Date
+  status      MenuStatus @default(DRAFT)
+  notes       String?
+  publishedAt DateTime?
+  createdById String
+  createdBy   User       @relation("MenusCreated", fields: [createdById], references: [id])
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  items  MenuItem[]
+  orders Order[]
+
+  @@unique([weekStart])
+  @@index([status, validFrom, validTo])
+}
+
+model MenuItem {
+  id          String   @id @default(cuid())
+  menuId      String
+  menu        WeeklyMenu @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  dayOfWeek   Int
+  fruitId     String
+  fruit       Fruit    @relation(fields: [fruitId], references: [id])
+  fruitName   String
+  quantity    Decimal  @db.Decimal(10, 2)
+  unit        StockUnit
+  description String?
+  imageUrl    String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([menuId, dayOfWeek, sortOrder])
+}
+
+model Fruit {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  category    ProductCategory @default(FRUITS)
+  description String?
+  imageUrl    String?
+  unit        StockUnit
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  menuItems        MenuItem[]
+  orderItems       OrderItem[]
+  inventory        Inventory?
+  stockTransactions StockTransaction[]
+
+  @@index([category, isActive])
+}
+
+model SubscriptionPlan {
+  id           String       @id @default(cuid())
+  name         String
+  slug         String       @unique
+  description  String?
+  durationType DurationType
+  bowlSize     BowlSize
+  deliveryDays Int
+  price        Decimal      @db.Decimal(10, 2)
+  isActive     Boolean      @default(true)
+  sortOrder    Int          @default(0)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  subscriptions Subscription[]
+  payments      Payment[]
+
+  @@index([durationType, isActive])
+}
+
+model Subscription {
+  id                  String             @id @default(cuid())
+  subscriptionNumber  String             @unique
+  userId              String
+  user                User               @relation(fields: [userId], references: [id])
+  planId              String
+  plan                SubscriptionPlan   @relation(fields: [planId], references: [id])
+  addressId           String
+  address             Address            @relation(fields: [addressId], references: [id])
+  status              SubscriptionStatus @default(PENDING)
+  startDate           DateTime           @db.Date
+  endDate             DateTime           @db.Date
+  deliveryDaysTotal   Int
+  deliveriesCompleted Int                @default(0)
+  deliveriesSkipped   Int                @default(0)
+  deliverySlot        DeliverySlot       @default(MORNING)
+  pausedAt            DateTime?
+  pausedFrom          DateTime?          @db.Date
+  cancelledAt         DateTime?
+  cancelReason        String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  deliveries SubscriptionDelivery[]
+  orders     Order[]
+  payments   Payment[]
+
+  @@index([userId, status])
+  @@index([status, endDate])
+}
+
+model SubscriptionDelivery {
+  id             String         @id @default(cuid())
+  subscriptionId String
+  subscription   Subscription   @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  sequence       Int
+  deliveryDate   DateTime       @db.Date
+  status         DeliveryStatus @default(PLANNED)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  order Order?
+
+  @@unique([subscriptionId, sequence])
+  @@unique([subscriptionId, deliveryDate])
+  @@index([deliveryDate, status])
+}
+
+model Order {
+  id                     String         @id @default(cuid())
+  orderNumber            String         @unique
+  customerId             String
+  customer               User           @relation("CustomerOrders", fields: [customerId], references: [id])
+  subscriptionId         String
+  subscription           Subscription   @relation(fields: [subscriptionId], references: [id])
+  subscriptionDeliveryId String         @unique
+  subscriptionDelivery   SubscriptionDelivery @relation(fields: [subscriptionDeliveryId], references: [id])
+  addressId              String?
+  address                Address?       @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  weeklyMenuId           String?
+  weeklyMenu             WeeklyMenu?    @relation(fields: [weeklyMenuId], references: [id], onDelete: SetNull)
+  customerName           String
+  customerPhone          String
+  addressLine            String
+  houseFlat              String
+  building               String?
+  street                 String
+  area                   String
+  city                   String
+  pincode                String
+  landmark               String?
+  latitude               Float
+  longitude              Float
+  deliverySlot           DeliverySlot
+  deliveryDate           DateTime       @db.Date
+  menuTitle              String
+  status                 OrderStatus    @default(PENDING)
+  assignedAt             DateTime?
+  acceptedAt             DateTime?
+  pickedUpAt             DateTime?
+  outForDeliveryAt       DateTime?
+  deliveredAt            DateTime?
+  failedAt               DateTime?
+  failureReason          String?
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  assignment DeliveryAssignment?
+  items      OrderItem[]
+
+  @@index([customerId, createdAt])
+  @@index([deliveryDate, status])
+  @@index([subscriptionId])
+}
+
+model OrderItem {
+  id          String    @id @default(cuid())
+  orderId     String
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fruitId     String?
+  fruit       Fruit?    @relation(fields: [fruitId], references: [id], onDelete: SetNull)
+  fruitName   String
+  quantity    Decimal   @db.Decimal(10, 2)
+  unit        StockUnit
+  description String?
+  imageUrl    String?
+  sortOrder   Int       @default(0)
+
+  @@index([orderId])
+}
+
+model DeliveryAssignment {
+  id           String   @id @default(cuid())
+  orderId      String   @unique
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  deliveryBoyId String
+  deliveryBoy  DeliveryBoy @relation(fields: [deliveryBoyId], references: [id])
+  assignedById String
+  assignedBy   User     @relation("AssignmentsMade", fields: [assignedById], references: [id])
+  assignedAt   DateTime @default(now())
+  notes        String?
+  updatedAt    DateTime @updatedAt
+
+  @@index([deliveryBoyId])
+}
+
+model Payment {
+  id                String         @id @default(cuid())
+  paymentNumber     String         @unique
+  userId            String
+  user              User           @relation(fields: [userId], references: [id])
+  subscriptionId    String?
+  subscription      Subscription?  @relation(fields: [subscriptionId], references: [id])
+  planId            String?
+  plan              SubscriptionPlan? @relation(fields: [planId], references: [id])
+  purpose           PaymentPurpose
+  amount            Decimal        @db.Decimal(10, 2)
+  currency          String         @default("INR")
+  status            PaymentStatus  @default(CREATED)
+  method            PaymentMethod?
+  provider          String         @default("RAZORPAY")
+  razorpayOrderId   String?        @unique
+  razorpayPaymentId String?        @unique
+  razorpaySignature String?
+  receiptNumber     String         @unique
+  failureReason     String?
+  verifiedAt        DateTime?
+  meta              Json?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@index([subscriptionId])
+}
+
+model Inventory {
+  id                 String   @id @default(cuid())
+  fruitId            String   @unique
+  fruit              Fruit    @relation(fields: [fruitId], references: [id], onDelete: Cascade)
+  currentStock       Decimal  @default(0) @db.Decimal(12, 2)
+  lowStockThreshold  Decimal  @default(0) @db.Decimal(12, 2)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Supplier {
+  id          String   @id @default(cuid())
+  name        String
+  contactName String?
+  phone       String
+  email       String?
+  address     String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  stockTransactions StockTransaction[]
+}
+
+model StockTransaction {
+  id          String               @id @default(cuid())
+  fruitId     String
+  fruit       Fruit                @relation(fields: [fruitId], references: [id])
+  type        StockTransactionType
+  quantity    Decimal              @db.Decimal(12, 2)
+  unit        StockUnit
+  unitCost    Decimal?             @db.Decimal(10, 2)
+  totalCost   Decimal?             @db.Decimal(12, 2)
+  supplierId  String?
+  supplier    Supplier?            @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  note        String?
+  reference   String?
+  createdById String
+  createdBy   User                 @relation(fields: [createdById], references: [id])
+  createdAt   DateTime             @default(now())
+
+  @@index([fruitId, createdAt])
+  @@index([type, createdAt])
+}
+
+model Notification {
+  id        String              @id @default(cuid())
+  userId    String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  channel   NotificationChannel
+  title     String
+  body      String
+  status    NotificationStatus  @default(PENDING)
+  readAt    DateTime?
+  sentAt    DateTime?
+  error     String?
+  dedupeKey String?             @unique
+  createdAt DateTime            @default(now())
+
+  @@index([userId, channel, createdAt])
+  @@index([userId, readAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+}

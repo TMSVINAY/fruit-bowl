@@ -1,0 +1,307 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cream: #fbfaf5;
+  --forest: #123526;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: clip;
+}
+
+body {
+  @apply bg-cream font-sans text-ink antialiased;
+  font-feature-settings: 'ss01' on, 'cv11' on;
+  overflow-x: clip;
+  overflow-wrap: break-word;
+}
+
+::selection {
+  background: #dfc074;
+  color: #0a2117;
+}
+
+@layer base {
+  h1, h2, h3, h4 {
+    @apply font-display tracking-[-0.02em];
+  }
+  /* Grid children must be allowed to shrink so wide tables, charts and inputs
+     scroll inside their own card instead of stretching the page on phones. */
+  .grid > * {
+    min-width: 0;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator {
+    opacity: 0.55;
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-3xl border border-line bg-white shadow-card;
+  }
+  .card-soft {
+    @apply rounded-3xl border border-forest-100 bg-forest-50/60;
+  }
+  .label {
+    @apply mb-1.5 block text-[11px] font-bold uppercase tracking-[0.13em] text-muted;
+  }
+  .input {
+    @apply w-full min-w-0 rounded-xl border border-line bg-white px-4 py-2.5 text-sm text-ink shadow-sm outline-none transition placeholder:text-muted/60 focus:border-forest-500 focus:ring-4 focus:ring-forest-100 disabled:cursor-not-allowed disabled:bg-forest-50/50 disabled:text-muted;
+  }
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 disabled:active:scale-100;
+  }
+  .btn-primary {
+    @apply btn bg-forest-900 text-white shadow-[0_10px_24px_-12px_rgba(18,53,38,0.75)] hover:bg-forest-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 focus-visible:ring-offset-2;
+  }
+  .btn-gold {
+    @apply btn bg-gold-400 text-forest-950 shadow-[0_10px_24px_-12px_rgba(192,145,53,0.8)] hover:bg-gold-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2;
+  }
+  .btn-secondary {
+    @apply btn border border-forest-200 bg-white text-forest-900 hover:border-forest-300 hover:bg-forest-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300;
+  }
+  .btn-ghost {
+    @apply btn text-forest-800 hover:bg-forest-50;
+  }
+  .btn-danger {
+    @apply btn border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300;
+  }
+  .btn-sm {
+    @apply px-3.5 py-1.5 text-xs;
+  }
+  .eyebrow {
+    @apply text-[11px] font-extrabold uppercase tracking-[0.2em] text-gold-600;
+  }
+  .section-title {
+    @apply font-display text-3xl font-medium leading-tight text-forest-950 sm:text-4xl;
+  }
+  .table-shell {
+    @apply overflow-hidden rounded-2xl border border-line bg-white;
+  }
+  .th {
+    @apply whitespace-nowrap px-4 py-3 text-left text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted;
+  }
+  .td {
+    @apply px-4 py-3.5 align-middle text-sm text-forest-950;
+  }
+  .divider {
+    @apply border-t border-line;
+  }
+  .map-pin-shell {
+    @apply relative isolate overflow-hidden rounded-2xl border border-line bg-forest-50;
+  }
+}
+
+/* Leaflet is loaded without SSR; keep its panes below sticky headers and drawers. */
+.leaflet-container {
+  font-family: inherit;
+  z-index: 0;
+  background: #e8f0ea;
+}
+.leaflet-control-attribution {
+  font-size: 9px !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+}
+
+/* Scrollbar used across the whole app */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(211, 169, 75, 0.55);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(211, 169, 75, 0.9);
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+/* Firefox only: Chromium ignores -webkit-scrollbar when scrollbar-color is set */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(211, 169, 75, 0.6) transparent;
+  }
+}
+
+/* Keep the sidebar menu pane from shifting when its scrollbar appears */
+.menu-scroll {
+  scrollbar-gutter: stable;
+}
+
+/* Range slider (used for weekly sales bars) */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(-3deg); }
+}
+.animate-float-soft {
+  animation: float-soft 6s ease-in-out infinite;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up {
+  /* `backwards` keeps the start state during the delay but releases the element
+     after it ends, so hover transforms such as .lift are not frozen. */
+  animation: fade-up 0.45s ease-out backwards;
+}
+
+/* Futuristic motion layer: drifting aurora glows, grid backdrop, shimmer text,
+   sheen buttons, marquee ticker, progress shine and scroll reveals. */
+@keyframes aurora-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(7%, -5%, 0) scale(1.12); }
+  66% { transform: translate3d(-6%, 6%, 0) scale(0.94); }
+}
+.animate-aurora { animation: aurora-drift 16s ease-in-out infinite; }
+.animate-aurora-slow { animation: aurora-drift 24s ease-in-out infinite reverse; }
+
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.animate-spin-slow { animation: spin-slow 28s linear infinite; }
+
+@keyframes shimmer-text { to { background-position: 200% center; } }
+.text-shimmer {
+  background-image: linear-gradient(100deg, #22593D 0%, #D3A94B 28%, #3F8B61 52%, #D3A94B 76%, #22593D 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: shimmer-text 7s linear infinite;
+}
+
+@keyframes sheen-sweep {
+  0% { transform: translateX(-160%) skewX(-22deg); }
+  55%, 100% { transform: translateX(300%) skewX(-22deg); }
+}
+.btn-sheen { position: relative; overflow: hidden; isolation: isolate; }
+.btn-sheen::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  animation: sheen-sweep 3.4s ease-in-out infinite;
+}
+
+@keyframes glow-ring-gold {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(211, 169, 75, 0.5), 0 10px 26px -12px rgba(192, 145, 53, 0.85); }
+  50% { box-shadow: 0 0 0 12px rgba(211, 169, 75, 0), 0 10px 26px -12px rgba(192, 145, 53, 0.85); }
+}
+.animate-glow-gold { animation: glow-ring-gold 2.8s ease-out infinite; }
+
+@keyframes glow-ring-green {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(63, 139, 97, 0.45), 0 10px 26px -12px rgba(18, 53, 38, 0.75); }
+  50% { box-shadow: 0 0 0 10px rgba(63, 139, 97, 0), 0 10px 26px -12px rgba(18, 53, 38, 0.75); }
+}
+.animate-glow-green { animation: glow-ring-green 3s ease-out infinite; }
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.animate-marquee { animation: marquee 32s linear infinite; }
+.animate-marquee:hover { animation-play-state: paused; }
+.marquee-mask {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+
+@keyframes bar-shine { 0% { transform: translateX(-120%); } 100% { transform: translateX(340%); } }
+.bar-shine { position: relative; overflow: hidden; }
+.bar-shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 32%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: bar-shine 2.6s ease-in-out infinite;
+}
+
+@keyframes live-ping {
+  0% { transform: scale(0.6); opacity: 0.75; }
+  80%, 100% { transform: scale(2.6); opacity: 0; }
+}
+.live-dot { position: relative; display: inline-flex; }
+.live-dot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: live-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(18, 53, 38, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(18, 53, 38, 0.06) 1px, transparent 1px);
+  background-size: 46px 46px;
+  -webkit-mask-image: radial-gradient(ellipse 72% 62% at 50% 38%, #000 25%, transparent 78%);
+  mask-image: radial-gradient(ellipse 72% 62% at 50% 38%, #000 25%, transparent 78%);
+}
+
+.has-reveal [data-reveal] {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.has-reveal [data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+.lift {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+.lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 46px -24px rgba(18, 53, 38, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-aurora, .animate-aurora-slow, .animate-spin-slow, .animate-marquee,
+  .animate-float-soft, .animate-fade-up, .text-shimmer, .animate-glow-gold,
+  .animate-glow-green, .bar-shine::after, .btn-sheen::after, .live-dot::before {
+    animation: none !important;
+  }
+  .has-reveal [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .lift { transition: none; }
+  .lift:hover { transform: none; }
+  .text-shimmer { -webkit-text-fill-color: #22593D; color: #22593D; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+}

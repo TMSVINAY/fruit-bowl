@@ -1,0 +1,17 @@
+{
+  "name": "FRUIT BOWL",
+  "short_name": "Fruit Bowl",
+  "description": "Fresh fruit, sprout, date and dry fruit bowls delivered Monday to Saturday.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F4EC",
+  "theme_color": "#123526",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
