@@ -1,6 +1,6 @@
 # FRUIT BOWL — Freshness Delivered.
 
-A production-ready fruit bowl subscription and delivery platform built with Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Prisma and PostgreSQL.
+A production-ready fruit bowl subscription and delivery platform built with Next.js (App Router), React 19, TypeScript, Tailwind CSS, Prisma and Neon PostgreSQL.
 
 Three secure, role-based panels:
 
@@ -32,7 +32,7 @@ Customer sign-in is public at `/login`, and customers can register at `/register
 
 ## Tech stack
 
-- **App:** Next.js 15.5 (App Router, Server Components), React 19, TypeScript 5.7
+- **App:** Next.js 16.5.3 (App Router, Server Components), React 19, TypeScript 5.7
 - **UI:** Tailwind CSS 3.4, Lucide icons, Fraunces + Manrope variable fonts
 - **Data:** PostgreSQL, Prisma ORM 6, SQL migration with CHECK constraints
 - **Auth:** bcryptjs password hashes, opaque session tokens (SHA-256 hashed in DB), HttpOnly `fb_session` cookie, RBAC guards on every page and API route, mobile OTP login for customers
@@ -48,7 +48,7 @@ Customer sign-in is public at `/login`, and customers can register at `/register
 
 ### Prerequisites
 
-- Node.js 20+ and npm
+- Node.js 20.19+ and npm
 - Windows, macOS or Linux
 
 ### 1. Install dependencies
@@ -63,10 +63,10 @@ npm install
 cp .env.example .env
 ```
 
-For local development the defaults work with the bundled local PostgreSQL:
+Set `DATABASE_URL` to a Neon connection string from your project dashboard. For local development, use a Neon development branch rather than the production branch:
 
 ```env
-DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5433/fruitbowl?schema=public
+DATABASE_URL=postgresql://<user>:<password>@<host>/<database>?sslmode=require
 SESSION_SECRET=dev-only-session-secret-change-before-production
 PAYMENTS_DEMO_MODE=true
 CRON_SECRET=dev-cron-secret-change-me
@@ -74,27 +74,14 @@ CRON_SECRET=dev-cron-secret-change-me
 
 `PAYMENTS_DEMO_MODE=true` does two things in development only: it shows the demo logins on the sign-in page and it enables the local test payment sheet at checkout. Never enable it in production.
 
-### 3. Start the local database
-
-The project includes a local PostgreSQL helper (embedded-postgres binaries, data in `.pgdata`, port 5433):
+### 3. Apply migrations and seed development data
 
 ```bash
-npm run db:start   # starts PostgreSQL on 127.0.0.1:5433 and creates the fruitbowl database
-npm run db:stop    # stops it
+npm run db:deploy   # applies prisma/migrations
+npm run db:seed     # optional demo data; use only with a development Neon branch
 ```
 
-`db:start` initialises the cluster with UTF-8 (`--locale=C`) so the rupee symbol (₹) works. If `.pgdata` is ever corrupted, stop the DB, delete `.pgdata`, run `npm run db:start` again, then migrate and seed.
-
-You can also point `DATABASE_URL` at any PostgreSQL 14+ database instead (local install, Neon, Supabase, RDS, Railway, etc.).
-
-### 4. Apply migrations and seed demo data
-
-```bash
-npm run db:deploy   # applies prisma/migrations (use db:migrate to create new migrations during development)
-npm run db:seed     # development/demo data only; refuses to run in production unless ALLOW_PRODUCTION_SEED=true
-```
-
-The seed is date-aware (IST). It creates:
+Never run the seed against your production Neon branch. The seed is date-aware (IST). It creates:
 
 - admin `admin@fruitbowl.in` / `Admin@12345`
 - delivery partners `ravi@fruitbowl.in` and `suresh@fruitbowl.in` / `Delivery@12345`
@@ -104,7 +91,7 @@ The seed is date-aware (IST). It creates:
 - an active monthly plan with delivered history, an active weekly plan, a completed plan, a pending-payment plan with a failed payment
 - notifications and audit log entries
 
-### 5. Run the app
+### 4. Run the app
 
 ```bash
 npm run dev
@@ -123,11 +110,11 @@ Open http://127.0.0.1:3000/login for customer sign-in. Admin sign-in is at http:
 | `npm run start` | Production server (requires `PAYMENTS_DEMO_MODE=false`) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Vitest scheduling/Sunday tests |
-| `npm run db:start` / `db:stop` | Local PostgreSQL control |
 | `npm run db:deploy` | Apply committed migrations |
 | `npm run db:migrate` | Create/apply migrations in development |
-| `npm run db:seed` | Seed demo data (dev only) |
+| `npm run db:seed` | Seed demo data (development Neon branch only) |
 | `npm run db:studio` | Prisma Studio |
+| `npm run mq:start` / `mq:stop` | Optional local RabbitMQ helper |
 | `npm run admin:create -- --email ... --password ... --name ... --mobile ...` | Create or promote an administrator |
 
 ---
@@ -138,7 +125,8 @@ Open http://127.0.0.1:3000/login for customer sign-in. Admin sign-in is at http:
 | --- | --- | --- |
 | `NODE_ENV` | Yes | `development` / `production` |
 | `APP_URL` | Yes | Public origin, e.g. `https://fruitbowl.in`. Used for same-origin checks behind proxies |
-| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| `DATABASE_URL` | Yes | Neon PostgreSQL connection string from the project dashboard |
+| `RABBITMQ_URL` | No | AMQP connection string for notifications and live updates; use a hosted broker on Vercel |
 | `SESSION_SECRET` | Yes | Long random string (`openssl rand -hex 32`) |
 | `PAYMENTS_DEMO_MODE` | No | `true` only for local/testing. Ignored when `NODE_ENV=production` |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | For online payments | Razorpay Dashboard → API Keys |
@@ -203,19 +191,19 @@ Admins can also generate today's orders manually from **Admin → Orders & Deliv
 
 ## Deployment
 
-The app is a standard Next.js app and deploys cleanly to Vercel (or any Node.js host).
+The app is deployed on Vercel and uses Neon PostgreSQL.
 
 ### 1. Database
 
-Create a managed PostgreSQL database (for example Neon, Supabase, RDS or Railway) and apply migrations:
+Set `DATABASE_URL` in the Vercel project to the connection string for your Neon database. Apply migrations to the intended Neon branch:
 
 ```bash
 DATABASE_URL="postgresql://..." npx prisma migrate deploy
 ```
 
-### 2. Environment
+### 2. Vercel environment
 
-Set all required variables in the hosting dashboard, with at least:
+Set all required variables in the Vercel project settings for each deployment environment, with at least:
 
 ```env
 NODE_ENV=production
@@ -231,13 +219,14 @@ PAYMENTS_DEMO_MODE=false
 
 Also set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `SENT_*` and `SMTP_*` if you want them.
 
-### 3. Build and start
+### 3. Deploy
 
 ```bash
 npm ci
 npm run build
-npm run start
 ```
+
+Vercel builds and runs the Next.js application. Configure its build command as `npm run build`; `npm run start` is for running the production build outside Vercel.
 
 ### 4. Create the first administrator
 
@@ -294,7 +283,7 @@ prisma/
   schema.prisma                Data model (19 tables + sessions, OTPs, audit log)
   migrations/                  SQL migrations including CHECK constraints (Sunday exclusion, coordinates, amounts, Monday–Saturday menu days)
   seed.ts                      Date-aware development seed
-scripts/                       Local DB control, admin bootstrap
+scripts/                       RabbitMQ local helpers, admin bootstrap
 tests/                         Scheduling and Sunday tests (Vitest)
 docs/API.md                    API reference
 ```

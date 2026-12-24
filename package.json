@@ -9,8 +9,6 @@
     "start": "next start -H 127.0.0.1 -p 3000",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:start": "tsx scripts/db-start.ts",
-    "db:stop": "tsx scripts/db-stop.ts",
     "mq:start": "tsx scripts/mq-start.ts",
     "mq:stop": "tsx scripts/mq-stop.ts",
     "db:generate": "prisma generate",
@@ -26,6 +24,8 @@
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.1.0",
     "@fontsource-variable/manrope": "^5.1.0",
+    "@neon/config": "^1.18.2",
+    "@neon/env": "^2.1.31",
     "@prisma/client": "6.19.3",
     "amqplib": "^2.4.4",
     "bcryptjs": "^3.0.2",
@@ -36,34 +36,28 @@
     "next": "^16.5.3",
     "nodemailer": "^6.9.16",
     "pdf-lib": "^1.17.1",
-    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^3.24.1"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "1.20.12",
     "@types/amqplib": "^0.10.8",
     "@types/leaflet": "^1.9.16",
     "@types/node": "^22.10.5",
     "@types/nodemailer": "^6.4.17",
-    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.20",
-    "embedded-postgres": "19.0.0-beta.20",
     "postcss": "^8.4.49",
     "prisma": "6.19.3",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8",
-    "wrangler": "4.148.0"
+    "vitest": "^2.1.8"
   },
   "allowScripts": {
     "esbuild": true,
     "prisma": true,
-    "@embedded-postgres/windows-x64": true,
     "@prisma/client": true,
     "@prisma/engines": true
   }
